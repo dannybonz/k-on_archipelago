@@ -1,15 +1,22 @@
 from typing import Optional, Set, Dict, Any
 import asyncio, multiprocessing, traceback
 
-from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, logger, server_loop, gui_enabled
+from CommonClient import ClientCommandProcessor, get_base_parser, logger, server_loop, gui_enabled
 from NetUtils import ClientStatus
 import Utils
 
 from .Interface import KONInterface
 from .Data import EVENTS, SONGS, SNACKS, SNACK_NAME_FROM_ID, SONG_NAME_FROM_ID, PROP_NAME_FROM_ID, SONG_CLEARS, CHARACTER_CLEARS, PLAYABLE_CHARACTER_NAME_FROM_ID, PROPS, SONG_COMPLETIONIST_CLEARS, CHARACTER_CLEAR_NAME_FROM_ID, OUTFIT_NAME_FROM_ID, SONG_RANK_CLEARS, SONG_COMBO_CLEARS, CHARACTER_RANK_CLEARS, CHARACTER_COMBO_CLEARS, HARD_SONG_RANK_CLEARS, HARD_SONG_COMBO_CLEARS, HARD_CHARACTER_RANK_CLEARS, HARD_CHARACTER_COMBO_CLEARS, HARD_SONG_COMPLETIONIST_CLEARS, HARD_SONG_CLEARS, HARD_CHARACTER_CLEARS, HARD_CHARACTER_CLEAR_NAME_FROM_ID, CHARACTERS
 
+tracker_loaded = False
+try:
+    from worlds.tracker.TrackerClient import TrackerGameContext as SuperContext
+    tracker_loaded = True
+except ModuleNotFoundError:
+    from CommonClient import CommonContext as SuperContext
+
 class KONCommandProcessor(ClientCommandProcessor):
-    def __init__(self, ctx: CommonContext) -> None:
+    def __init__(self, ctx: SuperContext) -> None:
         super().__init__(ctx)
 
     def _cmd_characters(self) -> None:
@@ -20,8 +27,8 @@ class KONCommandProcessor(ClientCommandProcessor):
         if isinstance(self.ctx, KONContext):
             log_tokens(self.ctx)
 
-class KONContext(CommonContext):
-    client_version: str = "v1.1.4"
+class KONContext(SuperContext):
+    client_version: str = "v1.1.6"
 
     game: str = "K-On! After School Live!!"
 
@@ -35,6 +42,7 @@ class KONContext(CommonContext):
     cached_received_items : Set[int]
 
     slot_data: Dict[str, Any]
+    tags = {"AP"}
 
     def __init__(self, address, password: str) -> None:
         super().__init__(address, password)
@@ -49,6 +57,9 @@ class KONContext(CommonContext):
         self.most_recent_instruction = None
 
     def on_package(self, cmd: str, args: Dict[str, Any]) -> None:
+        super().on_package(cmd, args)
+
+        #Connected to server
         if cmd == "Connected":
             self.slot_data = args["slot_data"]
             self.interface.food_duration = self.slot_data["default_food_duration"]
@@ -64,6 +75,7 @@ class KONContext(CommonContext):
             if "snack_upgrades_enabled" in self.slot_data and self.slot_data["snack_upgrades_enabled"] == True:
                 self.interface.snack_upgrades_enabled = True
 
+        #Data storage retrieved
         if cmd == "Retrieved":
             if "keys" in args:
                 if f"k-on_cleared_songs_{self.team}_{self.slot}" in args["keys"]:
@@ -92,16 +104,6 @@ class KONContext(CommonContext):
                 logger.info(f"DeathLink: {text}")
             else:
                 logger.info(f"DeathLink: Received from {data['source']}")
-
-    def run_gui(self) -> None:
-        from kvui import GameManager
-
-        class KONManager(GameManager):
-            logging_pairs = [("Client", "Archipelago")]
-            base_title = "K-On! After School Live!! Archipelago"
-
-        self.ui = KONManager(self)
-        self.ui_task = asyncio.create_task(self.ui.async_run(), name = "ui")
 
 def update_connection_status(ctx, status) -> None:
     if ctx.is_connected == status:
@@ -393,6 +395,8 @@ def launch() -> None:
         ctx = KONContext(args.connect, args.password)
         ctx.server_task = asyncio.create_task(server_loop(ctx), name="Server Loop")
 
+        if tracker_loaded:
+            ctx.run_generator()
         if gui_enabled:
             ctx.run_gui()
         ctx.run_cli()

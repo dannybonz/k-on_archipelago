@@ -231,7 +231,7 @@ EVENTS = {"Event: Play Tutorial": {'location_id': 4001, 'address': 0x90b0b8c, 'b
         "Event: Dress Tutorial": {'location_id': 4004, 'address': 0x90b0b8c, 'bit': 3, 'requirements': [], 'ingame_id': 3},
         "Event: Album Tutorial": {'location_id': 4005, 'address': 0x90b0b8c, 'bit': 4, 'requirements': [], 'ingame_id': 4},
         "Event: Clock Tutorial": {'location_id': 4006, 'address': 0x90b0b8c, 'bit': 5, 'requirements': ['Heart Goes Boom', 'Girly Storm Sprint Stick'], 'ingame_id': 5},
-        "Event: Sing Tutorial": {'location_id': 4007, 'address': 0x90b0b8c, 'bit': 6, 'requirements': ['Head Over Heels for Giita', 'Curry, Then Rice'], 'ingame_id': 6},
+        "Event: Sing Tutorial": {'location_id': 4007, 'address': 0x90b0b8c, 'bit': 6, 'requirements': ['Head Over Heels for Giita', 'Curry, Then Rice', 'Aim for Happy 100%'], 'ingame_id': 6},
         "Event: A Sense of Accomplishment!": {'location_id': 4008, 'address': 0x90b0b8c, 'bit': 7, 'requirements': ['Fuwa Fuwa Time'], 'ingame_id': 7},
 
         "Event: First Live!": {'location_id': 4009, 'address': 0x90b0b8d, 'bit': 0, 'requirements': list(SONGS.keys()), 'ingame_id': 8},
